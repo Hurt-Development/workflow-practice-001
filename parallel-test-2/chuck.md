@@ -4,7 +4,7 @@ Fictional shop practice record only. No production material.
 
 - Worker: Chuck
 - Practice piece: imaginary spool B
-- Inspection status: Ready for cross-review
+- Inspection status: Cross-reviewed by Clyde
 - Tag: BLUE-B
 
 This fixture is intentionally small so the reviewer can request one precise text change.
