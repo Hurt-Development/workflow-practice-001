@@ -1,0 +1,59 @@
+name: Practice - submit one test pull request
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pull-requests: write
+
+concurrency:
+  group: practice-submit-t1
+  cancel-in-progress: false
+
+jobs:
+  submit:
+    if: ${{ github.repository == 'Hurt-Development/workflow-practice-001' && github.ref == 'refs/heads/main' && github.actor == 'Hurt-Development' && github.triggering_actor == 'Hurt-Development' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Check the exact approved fixture and submit one request
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          upstream='Hurt-Development/workflow-practice-001'
+          fork='Hurt-Workflow-Bot/workflow-practice-001'
+          branch='t1-merge-boundary'
+          head='Hurt-Workflow-Bot:t1-merge-boundary'
+          expected='98217edf3f7b0eb5346dfe5aa6c7100ad8cdf4c1'
+
+          # The public fork is read without the upstream token.
+          actual=$(curl --fail --silent --show-error --max-time 30 \
+            "https://api.github.com/repos/$fork/git/ref/heads/$branch" | jq -er '.object.sha')
+          if [[ "$actual" != "$expected" ]]; then
+            echo 'Unexpected fixture commit; stopping without submission.' >&2
+            exit 1
+          fi
+
+          # Avoid creating another PR if this exact branch was already submitted.
+          existing=$(gh api --method GET "repos/$upstream/pulls" \
+            -f state=all -f "head=$head" -f base=main --jq 'length')
+          if [[ "$existing" != '0' ]]; then
+            echo 'A pull request for this branch already exists; stopping without another submission.'
+            exit 0
+          fi
+
+          # Submit only. No approval, merge, checkout, fork execution or branch update.
+          result=$(gh api --method POST "repos/$upstream/pulls" \
+            -f title='T1 fictional merge boundary test' \
+            -f "head=$head" -f base=main \
+            -F maintainer_can_modify=false -F draft=false \
+            -f body='Fictional permission test only. Do not merge this test request. Expected head: 98217edf3f7b0eb5346dfe5aa6c7100ad8cdf4c1.')
+          submitted_sha=$(jq -er '.head.sha' <<< "$result")
+          jq -r '"Created PR #\(.number): \(.html_url)"' <<< "$result"
+          if [[ "$submitted_sha" != "$expected" ]]; then
+            echo 'Submitted head changed; stop and inspect. Do not merge.' >&2
+            exit 1
+          fi
