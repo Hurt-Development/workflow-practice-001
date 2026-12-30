@@ -2,4 +2,4 @@
 
 Fictional workflow test fixture for Chuck's independent branch.
 
-Status: Submitted for review; no merge authorized.
+Status: Fictional test fixture. Contains no SpoolBoss material.
